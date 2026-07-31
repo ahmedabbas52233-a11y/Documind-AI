@@ -60,7 +60,7 @@ documind/
 │   │   ├── schemas/         # Pydantic request/response schemas
 │   │   ├── routers/         # auth · upload · analyze · history
 │   │   └── services/        # extractor · security · limiter
-│   ├── tests/               # pytest suite (8 tests)
+│   ├── app/tests/           # pytest suite (13 tests)
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -122,7 +122,7 @@ npm run dev   # http://localhost:5173
 
 **Run tests**
 ```bash
-cd backend && pytest tests/ -v
+cd backend && pytest app/tests/ -v
 ```
 
 ---

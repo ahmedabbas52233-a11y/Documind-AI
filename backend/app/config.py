@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # ── Lowercase property aliases ─────────────────────────────────────────────
     @property
-    def openai_api_key(self) -> str:        # used by ai_analyzer.py
+    def openai_api_key(self) -> str:        # used by app.routers.analyze
         return self.OPENAI_API_KEY
 
     @property
