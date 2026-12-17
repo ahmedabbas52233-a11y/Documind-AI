@@ -2,7 +2,7 @@
 
 # DocuMind AI
 
-**Intelligent document analysis powered by GPT-4o**
+**Intelligent document analysis that costs nothing to run**
 
 [![CI](https://github.com/ahmedabbas52233-a11y/Documind-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedabbas52233-a11y/Documind-AI/actions)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ahmedabbas52233-a11y/Documind-AI)
@@ -34,7 +34,7 @@ Upload any PDF or image — get a structured AI summary, sentiment score, key in
 |---|---|
 | 📄 **PDF Extraction** | Selectable text via `pdfplumber` |
 | 🖼️ **Image OCR** | Tesseract with Windows auto-detect + graceful fallback |
-| 🤖 **GPT-4o Analysis** | Structured JSON — summary, sentiment, key points, recommendations |
+| 🤖 **Zero-cost Analysis** | Summary, sentiment, key points and recommendations from a built-in Python NLP engine; optional free-tier LLM (Groq) |
 | 🌊 **SSE Streaming** | Real-time delivery over Server-Sent Events |
 | 🔐 **JWT Auth** | Access + refresh token rotation, bcrypt hashing |
 | 📜 **History** | Full paginated document history per user |
@@ -144,7 +144,7 @@ cd backend && pytest app/tests/ -v
 |---|---|
 | `DATABASE_URL` | `postgresql+asyncpg://user:pass@host/db?ssl=require` (get from [Neon](https://neon.tech)) |
 | `SECRET_KEY` | Any random 32+ char string |
-| `OPENAI_API_KEY` | `sk-proj-...` (optional — mock analysis used if blank) |
+| `GROQ_API_KEY` | Optional. Free key from [console.groq.com](https://console.groq.com) for LLM analysis; the built-in engine is used if blank |
 | `CORS_ORIGINS` | `https://your-app.vercel.app` |
 
 5. Click **Deploy**
@@ -174,15 +174,26 @@ event: result  → {"analysis":"…","sentiment":"…","key_points":[…],"recom
 event: done    → always the final event
 ```
 
+## How analysis stays free
+
+DocuMind never calls a paid AI API, so running the live demo can't create a bill.
+
+- **Built-in engine (default):** pure Python, no network. It scores sentences by keyword frequency for an extractive summary and key points, uses a word lexicon with negation handling for sentiment, and generates recommendations from signals it finds (dates, amounts, obligations such as "must" or "due").
+- **Optional LLM:** set `GROQ_API_KEY` to a free [Groq](https://console.groq.com) key to use `llama-3.1-8b-instant`. The free tier rejects requests over its limits instead of charging. Each server instance also stops after `AI_DAILY_LIMIT` LLM calls a day, and any error, timeout or limit falls back to the built-in engine.
+- **Rate limits:** 10 analyses per minute and 100 per day per IP.
+- `OPENAI_API_KEY` is deliberately ignored, so a leftover key can't be used.
+
 ---
 
 ## Environment Variables
 
 | Variable | Default | Required |
 |---|---|---|
-| `DATABASE_URL` | `sqlite+aiosqlite:///./documind.db` | ✅ in prod |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./documind.db` (`/tmp/documind.db` on Vercel) | ✅ for persistent data |
 | `SECRET_KEY` | `change-me` | ✅ |
-| `OPENAI_API_KEY` | `""` | ⚠️ mock if blank |
+| `GROQ_API_KEY` | `""` | — (built-in engine if blank) |
+| `GROQ_MODEL` | `llama-3.1-8b-instant` | — |
+| `AI_DAILY_LIMIT` | `50` | — (max LLM calls per server instance per day) |
 | `CORS_ORIGINS` | `http://localhost:5173` | ✅ in prod |
 | `MAX_FILE_SIZE` | `5242880` | — |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | — |
@@ -192,7 +203,7 @@ event: done    → always the final event
 
 ## Tech Stack
 
-**Backend** — FastAPI · SQLAlchemy 2 async · asyncpg · OpenAI · pdfplumber · pytesseract · python-jose · passlib · slowapi
+**Backend** — FastAPI · SQLAlchemy 2 async · asyncpg · pdfplumber · pytesseract · python-jose · passlib · slowapi
 
 **Frontend** — React 18 · Vite 5 · Tailwind CSS 3 · React Router 6 · Axios · Lucide React · Inter font
 
