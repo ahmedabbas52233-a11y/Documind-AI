@@ -64,3 +64,12 @@ def test_database_url_normalisation():
     assert _normalise_url("postgres://u:p@h/db").startswith("postgresql+asyncpg://")
     sqlite = "sqlite+aiosqlite:///./x.db"
     assert _normalise_url(sqlite) == sqlite
+
+
+async def test_routes_work_without_trailing_slash(client):
+    """Vercel's /api rewrite doesn't forward trailing-slash paths, so the
+    frontend calls these without one; they must not redirect."""
+    r = await client.get("/api/v1/history")
+    assert r.status_code == 401  # reached the handler (auth required), no 307
+    r = await client.post("/api/v1/upload")
+    assert r.status_code == 422  # reached the handler (file missing), no 307
