@@ -54,3 +54,13 @@ async def test_stream_protocol_without_api_key():
 async def test_health_alias(client):
     r = await client.get("/api/health")
     assert r.status_code == 200
+
+
+def test_database_url_normalisation():
+    from app.database import _normalise_url
+
+    neon = "postgresql://u:p@ep-x.neon.tech/db?sslmode=require&channel_binding=require"
+    assert _normalise_url(neon) == "postgresql+asyncpg://u:p@ep-x.neon.tech/db?ssl=require"
+    assert _normalise_url("postgres://u:p@h/db").startswith("postgresql+asyncpg://")
+    sqlite = "sqlite+aiosqlite:///./x.db"
+    assert _normalise_url(sqlite) == sqlite
