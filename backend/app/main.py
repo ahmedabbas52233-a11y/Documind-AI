@@ -62,6 +62,7 @@ app.include_router(history_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
+@app.get("/api/health", include_in_schema=False)
 async def health():
     return {"status": "healthy", "version": "2.0.0"}
 
