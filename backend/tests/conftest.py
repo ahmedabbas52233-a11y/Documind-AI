@@ -5,7 +5,7 @@ Environment is set BEFORE any app module is imported.
 import os
 os.environ["DATABASE_URL"]   = "sqlite+aiosqlite:///./test_documind.db"
 os.environ["SECRET_KEY"]     = "test-secret-key-minimum-32-characters-long"
-os.environ["OPENAI_API_KEY"] = ""   # always use mock in tests
+os.environ["GROQ_API_KEY"]   = ""   # always use the free local engine in tests
 
 import pytest
 import pytest_asyncio
