@@ -5,7 +5,7 @@ import { C, cardGlass } from "../theme";
 
 const features = [
   { icon:Zap,      color:C.teal,    bg:C.tealDim,                          title:"Instant Results",    desc:"AI insights in seconds. Upload and get structured analysis immediately." },
-  { icon:Brain,    color:"#818cf8", bg:"rgba(129,140,248,.1)",              title:"GPT-4o Analysis",    desc:"Structured summaries, key points, and recommendations from state-of-the-art AI." },
+  { icon:Brain,    color:"#818cf8", bg:"rgba(129,140,248,.1)",              title:"Smart Analysis",     desc:"Summaries, sentiment, key points and recommendations. Runs free, with optional LLM support." },
   { icon:Shield,   color:"#06b6d4", bg:"rgba(6,182,212,.08)",               title:"Sentiment Detection",desc:"Understand the emotional tone and bias of any document instantly." },
   { icon:FileText, color:"#22c55e", bg:"rgba(34,197,94,.08)",               title:"PDF & Image OCR",    desc:"pdfplumber for selectable PDFs, Tesseract OCR for scanned images." },
   { icon:Clock,    color:"#f59e0b", bg:"rgba(245,158,11,.08)",              title:"Full History",       desc:"Every analysis saved. Search, revisit, and delete from your dashboard." },
@@ -15,7 +15,7 @@ const features = [
 const steps = [
   {n:"01",t:"Upload",   d:"Drag & drop a PDF or image. Files validated and processed securely."},
   {n:"02",t:"Extract",  d:"pdfplumber or Tesseract OCR pulls the raw text from your document."},
-  {n:"03",t:"Analyse",  d:"GPT-4o reads the text and returns structured JSON in real time via SSE."},
+  {n:"03",t:"Analyse",  d:"The analysis engine reads the text and streams structured results in real time via SSE."},
   {n:"04",t:"Insights", d:"Review the narrative summary, sentiment score, key points, and recommendations."},
 ];
 
@@ -37,7 +37,7 @@ export default function LandingPage() {
             padding:"5px 16px",borderRadius:99,marginBottom:28,
             background:C.tealDim,border:`1px solid ${C.tealBorder}`}}>
             <Sparkles size={13} color={C.teal} aria-hidden="true"/>
-            <span style={{fontSize:13,color:C.teal,fontWeight:700}}>Powered by GPT-4o · FastAPI · React</span>
+            <span style={{fontSize:13,color:C.teal,fontWeight:700}}>Powered by FastAPI · React · Python NLP</span>
           </div>
 
           <h1 id="hero-h" style={{
@@ -53,7 +53,7 @@ export default function LandingPage() {
           </h1>
 
           <p style={{fontSize:18,color:C.text2,lineHeight:1.75,maxWidth:500,margin:"0 auto 40px"}}>
-            Upload any PDF or image. DocuMind extracts the text, analyses the content with GPT-4o,
+            Upload any PDF or image. DocuMind extracts the text, analyses the content,
             and delivers structured insights in real time.
           </p>
 
@@ -96,7 +96,7 @@ export default function LandingPage() {
         <ul style={{maxWidth:860,margin:"0 auto",padding:"28px 24px",
           display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",
           listStyle:"none"}}>
-          {[{v:"GPT-4o",l:"AI model"},{v:"< 10s",l:"Avg analysis"},{v:"5 MB",l:"Max file size"},{v:"Free",l:"No credit card"}].map(({v,l},i,a)=>(
+          {[{v:"$0",l:"API cost"},{v:"< 10s",l:"Avg analysis"},{v:"5 MB",l:"Max file size"},{v:"Free",l:"No credit card"}].map(({v,l},i,a)=>(
             <li key={l} style={{textAlign:"center",padding:"8px 16px",
               borderRight:i<a.length-1?`1px solid ${C.border}`:"none"}}>
               <p style={{fontSize:24,fontWeight:800,color:C.teal,letterSpacing:"-.5px",margin:0}}>{v}</p>

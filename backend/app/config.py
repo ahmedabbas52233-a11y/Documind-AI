@@ -1,5 +1,14 @@
-from typing import List
+import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Vercel's filesystem is read-only except /tmp, so the default SQLite file
+# must live there (data is ephemeral; set DATABASE_URL to Postgres to persist).
+_DEFAULT_DB = (
+    "sqlite+aiosqlite:////tmp/documind.db"
+    if os.environ.get("VERCEL")
+    else "sqlite+aiosqlite:///./documind.db"
+)
 
 
 class Settings(BaseSettings):
@@ -10,7 +19,7 @@ class Settings(BaseSettings):
     """
 
     # ── Database ──────────────────────────────────────────────────────────────
-    DATABASE_URL: str = "sqlite+aiosqlite:///./documind.db"
+    DATABASE_URL: str = _DEFAULT_DB
 
     # ── JWT / Auth ────────────────────────────────────────────────────────────
     SECRET_KEY:                  str = "change-me-to-a-random-string-at-least-32-chars"
@@ -18,8 +27,13 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS:   int = 7
 
-    # ── OpenAI ────────────────────────────────────────────────────────────────
-    OPENAI_API_KEY: str = ""
+    # ── Analysis engine ───────────────────────────────────────────────────────
+    # No paid API is ever called. By default a free local analyser runs.
+    # Optionally set GROQ_API_KEY (free tier, no card) for LLM analysis;
+    # AI_DAILY_LIMIT caps LLM calls per server instance per day.
+    GROQ_API_KEY:   str = ""
+    GROQ_MODEL:     str = "llama-3.1-8b-instant"
+    AI_DAILY_LIMIT: int = 50
 
     # ── Upload ────────────────────────────────────────────────────────────────
     MAX_FILE_SIZE: int = 5 * 1024 * 1024   # 5 MB (set 4194304 on Vercel free tier)
@@ -29,15 +43,11 @@ class Settings(BaseSettings):
 
     # ── Lowercase property aliases ─────────────────────────────────────────────
     @property
-    def openai_api_key(self) -> str:        # used by app.routers.analyze
-        return self.OPENAI_API_KEY
-
-    @property
     def database_url(self) -> str:          # used by database.py + alembic/env.py
         return self.DATABASE_URL
 
     @property
-    def cors_origins_list(self) -> List[str]:   # used by main.py CORS middleware
+    def cors_origins_list(self) -> list[str]:   # used by main.py CORS middleware
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     # SettingsConfigDict (from pydantic_settings) — not pydantic.ConfigDict

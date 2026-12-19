@@ -2,6 +2,7 @@ fastapi==0.115.5
 uvicorn[standard]==0.32.1
 python-multipart==0.0.12
 sqlalchemy==2.0.36
+greenlet==3.1.1  # required by SQLAlchemy async; not auto-installed on every Python version
 asyncpg==0.30.0
 aiosqlite==0.20.0
 python-jose[cryptography]==3.3.0

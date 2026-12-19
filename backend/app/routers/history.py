@@ -13,6 +13,7 @@ router = APIRouter(prefix="/history", tags=["History"])
 
 
 @router.get("/")
+@router.get("", include_in_schema=False)  # no trailing slash: Vercel's /api rewrite drops "/history/"
 async def get_history(
     db: AsyncSession = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_active_user),

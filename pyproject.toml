@@ -2,3 +2,26 @@
 name = "documind-ai"
 version = "2.0.0"
 requires-python = ">=3.12,<3.14"
+# Vercel installs runtime dependencies from this list (not requirements.txt)
+# whenever pyproject.toml exists. Keep it in sync with requirements.txt.
+dependencies = [
+    "fastapi==0.115.5",
+    "python-multipart==0.0.12",
+    "sqlalchemy==2.0.36",
+    "greenlet==3.1.1",
+    "asyncpg==0.30.0",
+    "aiosqlite==0.20.0",
+    "python-jose[cryptography]==3.3.0",
+    "bcrypt==4.2.1",
+    "passlib==1.7.4",
+    "pydantic==2.10.6",
+    "pydantic-core==2.27.2",
+    "pydantic-settings==2.9.1",
+    "email-validator==2.2.0",
+    "python-dotenv==1.0.1",
+    "openai==1.57.0",
+    "pdfplumber==0.11.4",
+    "pytesseract==0.3.13",
+    "Pillow==11.0.0",
+    "slowapi==0.1.9",
+]

@@ -105,7 +105,7 @@ export default function AnalysisPage(){
             <Loader2 size={24} color={C.teal} style={{animation:"spin .8s linear infinite"}}/>
           </div>
           <p style={{fontSize:16,fontWeight:700,color:C.text1,marginBottom:8}}>Analysing your document</p>
-          <p style={{fontSize:13,color:C.text3,marginBottom:24}}>GPT-4o is processing your content…</p>
+          <p style={{fontSize:13,color:C.text3,marginBottom:24}}>Reading and analysing your content…</p>
           <div style={{maxWidth:280,margin:"0 auto",height:2,background:C.border,borderRadius:99,overflow:"hidden"}}>
             <div style={{height:"100%",width:"55%",borderRadius:99,background:C.grad,
               animation:"slide-prog 1.5s ease-in-out infinite"}}/>

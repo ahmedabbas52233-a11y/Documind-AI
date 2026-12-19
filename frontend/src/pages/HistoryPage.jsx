@@ -17,7 +17,7 @@ export default function HistoryPage(){
 
   const load=useCallback(async p=>{
     setLoading(true);setError(null);
-    try{const{data}=await apiClient.get(`/history/?page=${p}&page_size=10`);
+    try{const{data}=await apiClient.get(`/history?page=${p}&page_size=10`);
       setItems(data.items);setTotal(data.total);setPages(data.pages);setPage(p);}
     catch(err){setError(err.response?.data?.detail||"Failed to load history.");}
     finally{setLoading(false);}

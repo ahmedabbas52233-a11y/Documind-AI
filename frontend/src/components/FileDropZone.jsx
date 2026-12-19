@@ -29,7 +29,7 @@ export default function FileDropZone({onUploadSuccess,onUploadError}){
     setUploading(true);setProgress(0);
     const fd=new FormData();fd.append("file",file);
     try{
-      const{data}=await apiClient.post("/upload/",fd,{
+      const{data}=await apiClient.post("/upload",fd,{
         headers:{"Content-Type":"multipart/form-data"},
         onUploadProgress:e=>{if(e.total)setProgress(Math.round(e.loaded/e.total*100));},
       });

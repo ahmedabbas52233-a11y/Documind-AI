@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED,
+             include_in_schema=False)  # no trailing slash: Vercel's /api rewrite drops "/upload/"
 @limiter.limit("10/minute")
 async def upload_document(
     request: Request,

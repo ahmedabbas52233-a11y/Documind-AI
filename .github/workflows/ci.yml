@@ -30,7 +30,7 @@ jobs:
     env:
       DATABASE_URL:   "sqlite+aiosqlite:///./test_ci.db"
       SECRET_KEY:     "ci-test-secret-key-minimum-32-characters"
-      OPENAI_API_KEY: ""
+      GROQ_API_KEY:   ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -2,6 +2,7 @@ import warnings
 warnings.filterwarnings("ignore", ".*bcrypt.*", category=UserWarning)
 warnings.filterwarnings("ignore", ".*crypt.*", category=DeprecationWarning)
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -20,7 +21,15 @@ from app.routers.history import router as history_router  # noqa: E402
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await init_db()
+    # A database problem must not take the whole API down (on serverless that
+    # shows up as FUNCTION_INVOCATION_FAILED for every route). Log it and let
+    # /health report it instead.
+    app.state.db_error = None
+    try:
+        await init_db()
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("documind").exception("Database initialisation failed")
+        app.state.db_error = type(exc).__name__
     yield
 
 
@@ -62,8 +71,14 @@ app.include_router(history_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
-async def health():
-    return {"status": "healthy", "version": "2.0.0"}
+@app.get("/api/health", include_in_schema=False)
+async def health(request: Request):
+    db_error = getattr(request.app.state, "db_error", None)
+    return {
+        "status": "healthy",
+        "version": "2.0.0",
+        "database": "ok" if db_error is None else f"unavailable ({db_error})",
+    }
 
 
 if __name__ == "__main__":
