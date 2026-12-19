@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab)](https://python.org)
 [![React](https://img.shields.io/badge/React-18-61dafb)](https://react.dev)
 
-Upload any PDF or image — get a structured AI summary, sentiment score, key insights, and actionable recommendations in seconds.
+Upload any PDF or image: get a structured AI summary, sentiment score, key insights, and actionable recommendations in seconds.
 
 **[Live Demo](#)** · [Report Bug](../../issues) · [Request Feature](../../issues)
 
@@ -40,7 +40,7 @@ Upload any PDF or image — get a structured AI summary, sentiment score, key in
 | 📜 **History** | Full paginated document history per user |
 | 👤 **Guest Mode** | Upload and analyse without an account |
 | 🛡️ **Rate Limiting** | Per-IP throttling via `slowapi` |
-| ♿ **Accessible** | WCAG 2.1 AA — skip nav, ARIA landmarks, live regions |
+| ♿ **Accessible** | WCAG 2.1 AA: skip nav, ARIA landmarks, live regions |
 | 🐳 **Docker** | `docker-compose up` starts everything |
 
 ---
@@ -68,7 +68,7 @@ documind/
 │   │   ├── components/      # Navbar · Footer · FileDropZone · ErrorBoundary
 │   │   └── pages/           # Landing · Auth · Upload · Analysis · History · 404
 │   └── package.json
-├── .github/workflows/ci.yml # CI — build + test on every push
+├── .github/workflows/ci.yml # CI: build + test on every push
 ├── vercel.json              # Full-stack Vercel deployment
 └── docker-compose.yml
 ```
@@ -81,7 +81,7 @@ documind/
 
 | Tool | Version |
 |---|---|
-| Python | **3.11 or 3.12** (not 3.13/3.14 — pydantic-core wheels missing) |
+| Python | **3.11 or 3.12** (not 3.13/3.14: pydantic-core wheels missing) |
 | Node.js | 18 LTS+ |
 | PostgreSQL | 14+ (or use SQLite for local dev) |
 
@@ -149,7 +149,7 @@ cd backend && pytest app/tests/ -v
 
 5. Click **Deploy**
 
-> **Database**: Use [Neon](https://neon.tech) — free serverless PostgreSQL, works perfectly with Vercel.  
+> **Database**: Use [Neon](https://neon.tech), free serverless PostgreSQL, works perfectly with Vercel.  
 > **File limit**: Vercel free tier caps requests at 4.5 MB. Set `MAX_FILE_SIZE=4194304` in env vars.
 
 ---
@@ -158,9 +158,9 @@ cd backend && pytest app/tests/ -v
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET`    | `/health` | — | Health check |
-| `POST`   | `/api/v1/auth/register` | — | Create account |
-| `POST`   | `/api/v1/auth/login` | — | Login → tokens |
+| `GET`    | `/health` | - | Health check |
+| `POST`   | `/api/v1/auth/register` | - | Create account |
+| `POST`   | `/api/v1/auth/login` | - | Login → tokens |
 | `GET`    | `/api/v1/auth/me` | Bearer | Current user |
 | `POST`   | `/api/v1/upload/` | Optional | Upload + extract |
 | `POST`   | `/api/v1/analyze/stream/{id}` | Optional | SSE analysis |
@@ -191,21 +191,21 @@ DocuMind never calls a paid AI API, so running the live demo can't create a bill
 |---|---|---|
 | `DATABASE_URL` | `sqlite+aiosqlite:///./documind.db` (`/tmp/documind.db` on Vercel) | ✅ for persistent data |
 | `SECRET_KEY` | `change-me` | ✅ |
-| `GROQ_API_KEY` | `""` | — (built-in engine if blank) |
-| `GROQ_MODEL` | `llama-3.1-8b-instant` | — |
-| `AI_DAILY_LIMIT` | `50` | — (max LLM calls per server instance per day) |
+| `GROQ_API_KEY` | `""` | None (built-in engine if blank) |
+| `GROQ_MODEL` | `llama-3.1-8b-instant` | - |
+| `AI_DAILY_LIMIT` | `50` | None (max LLM calls per server instance per day) |
 | `CORS_ORIGINS` | `http://localhost:5173` | ✅ in prod |
-| `MAX_FILE_SIZE` | `5242880` | — |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | — |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | — |
+| `MAX_FILE_SIZE` | `5242880` | - |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | - |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | - |
 
 ---
 
 ## Tech Stack
 
-**Backend** — FastAPI · SQLAlchemy 2 async · asyncpg · pdfplumber · pytesseract · python-jose · passlib · slowapi
+**Backend**: FastAPI · SQLAlchemy 2 async · asyncpg · pdfplumber · pytesseract · python-jose · passlib · slowapi
 
-**Frontend** — React 18 · Vite 5 · Tailwind CSS 3 · React Router 6 · Axios · Lucide React · Inter font
+**Frontend**: React 18 · Vite 5 · Tailwind CSS 3 · React Router 6 · Axios · Lucide React · Inter font
 
 ---
 
