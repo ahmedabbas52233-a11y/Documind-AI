@@ -73,12 +73,16 @@ app.include_router(history_router, prefix="/api/v1")
 @app.get("/health", tags=["Health"])
 @app.get("/api/health", include_in_schema=False)
 async def health(request: Request):
+    from app import database
+
     db_error = getattr(request.app.state, "db_error", None)
-    return {
-        "status": "healthy",
-        "version": "2.0.0",
-        "database": "ok" if db_error is None else f"unavailable ({db_error})",
-    }
+    if db_error is not None:
+        db_status = f"unavailable ({db_error})"
+    elif database.using_fallback:
+        db_status = "ok (temporary SQLite; DATABASE_URL unreachable)"
+    else:
+        db_status = "ok"
+    return {"status": "healthy", "version": "2.0.0", "database": db_status}
 
 
 if __name__ == "__main__":
