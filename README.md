@@ -20,11 +20,7 @@ Upload any PDF or image: get a structured AI summary, sentiment score, key insig
 
 ## Screenshots
 
-> Add screenshots to `docs/screenshots/` and update the paths below.
-
-| Upload | Analysis Results | History |
-|---|---|---|
-| ![Upload page](docs/screenshots/upload.png) | ![Analysis results](docs/screenshots/analysis.png) | ![History page](docs/screenshots/history.png) |
+![Upload page](docs/screenshots/Upload-Page.png)
 
 ---
 
