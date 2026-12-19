@@ -73,3 +73,17 @@ async def test_routes_work_without_trailing_slash(client):
     assert r.status_code == 401  # reached the handler (auth required), no 307
     r = await client.post("/api/v1/upload")
     assert r.status_code == 422  # reached the handler (file missing), no 307
+
+
+async def test_init_db_falls_back_when_database_unreachable(monkeypatch, tmp_path):
+    from app import database
+
+    bad = database._make_engine("postgresql+asyncpg://u:p@127.0.0.1:1/none")
+    monkeypatch.setattr(database, "engine", bad)
+    monkeypatch.setattr(database, "FALLBACK_URL", f"sqlite+aiosqlite:///{tmp_path}/fb.db")
+    monkeypatch.setattr(database, "using_fallback", False)
+    monkeypatch.setattr(database, "async_session", database.async_session)
+    monkeypatch.setattr(database, "_initialised", database._initialised)
+    await database.init_db()
+    assert database.using_fallback is True
+    assert str(database.engine.url).startswith("sqlite")
