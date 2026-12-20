@@ -61,7 +61,7 @@ once only or other our ours ourselves out over own per same she should so some s
 that the their theirs them themselves then there these they this those through to too
 under until up upon us very was we were what when where which while who whom why will
 with within without would you your yours yourself yourselves may might must shall also
-one two three new use used using via etc page
+one two three new use used using via etc page pkr usd gbp eur inr rs
 """
 _STOPWORDS = set(_STOPWORDS_TEXT.split())
 
@@ -134,6 +134,44 @@ def _shorten(sentence: str, limit: int = 220) -> str:
     return cut.rstrip(",;:") + "…"
 
 
+def _unique(items: list[str], limit: int = 6) -> list[str]:
+    seen: list[str] = []
+    for item in items:
+        item = re.sub(r"\s+", " ", item).strip(" .,;")
+        if item and item.lower() not in {s.lower() for s in seen}:
+            seen.append(item)
+        if len(seen) >= limit:
+            break
+    return seen
+
+
+def document_facts(text: str) -> dict:
+    """Counts, top keywords and the dates, amounts and percentages in the text."""
+    clean = (text or "").strip()
+    words = _words(clean)
+    content = [w for w in words if w not in _STOPWORDS and len(w) > 2]
+    keywords = [w for w, _ in Counter(content).most_common(8)]
+    obligations = [
+        _shorten(s, 200) for s in _sentences(clean) if _OBLIGATION_RE.search(s)
+    ]
+    return {
+        "stats": {
+            "words": len(words),
+            "sentences": len(_sentences(clean)),
+            "reading_minutes": max(1, round(len(words) / 220)) if words else 0,
+        },
+        "keywords": keywords,
+        "facts": {
+            "dates": _unique([m.group(0) for m in _DATE_RE.finditer(clean)]),
+            "amounts": _unique([m.group(0) for m in re.finditer(
+                r"(?:[$£€₹]|\b(?:usd|gbp|eur|pkr|rs\.?)\s?)\s?\d[\d,]*(?:\.\d+)?"
+                r"(?:\s?(?:million|billion|thousand|k|m|bn))?", clean, re.IGNORECASE)]),
+            "percentages": _unique([m.group(0) for m in _PERCENT_RE.finditer(clean)]),
+            "obligations": obligations[:4],
+        },
+    }
+
+
 def local_analysis(text: str) -> dict:
     """Analyse text without any external service."""
     clean = (text or "").strip()
@@ -153,6 +191,7 @@ def local_analysis(text: str) -> dict:
                 "For photos, use good lighting and keep the page flat and in focus",
             ],
             "engine": "local",
+            **document_facts(clean),
         }
 
     content = [w for w in words if w not in _STOPWORDS and len(w) > 2]
@@ -212,6 +251,7 @@ def local_analysis(text: str) -> dict:
         "key_points": key_points,
         "recommendations": recs[:5],
         "engine": "local",
+        **document_facts(clean),
     }
 
 
@@ -254,7 +294,10 @@ async def _groq_analysis(text: str) -> dict | None:
 
 
 async def analyse(text: str) -> dict:
-    return await _groq_analysis(text) or local_analysis(text)
+    llm = await _groq_analysis(text)
+    if llm is None:
+        return local_analysis(text)
+    return {**document_facts(text), **llm}
 
 
 async def stream_analysis(text: str) -> AsyncGenerator[str, None]:
