@@ -106,3 +106,20 @@ def test_local_analysis_reports_facts():
     assert facts["obligations"], "the 'must' sentence should be listed"
     assert result["stats"]["words"] > 40
     assert result["keywords"]
+
+
+def test_amounts_keep_scale_words_without_eating_the_next_word():
+    from app.services.ai_analyzer import document_facts
+
+    cases = {
+        "Revenue rose to PKR 42 million last quarter.": ["PKR 42 million"],
+        "The vans cost PKR 3.4 million in total.": ["PKR 3.4 million"],
+        "A budget of Rs 5 lakh was approved.": ["Rs 5 lakh"],
+        "The project cost PKR 2 crores overall.": ["PKR 2 crores"],
+        "Sales hit $3bn and the fund raised $250k.": ["$3bn", "$250k"],
+        "We paid PKR 500 more than planned.": ["PKR 500"],
+        "They spent $300 keeping the servers running.": ["$300"],
+        "The fee is Rs. 3,400,000 per year.": ["Rs. 3,400,000"],
+    }
+    for text, expected in cases.items():
+        assert document_facts(text)["facts"]["amounts"] == expected, text
