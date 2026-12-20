@@ -93,7 +93,13 @@ _DATE_RE = re.compile(
     r"\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?(\s+\d{4})?)\b",
     re.IGNORECASE,
 )
-_MONEY_RE = re.compile(r"([$£€₹]|\b(?:usd|gbp|eur|pkr|rs\.?)\s?)\s?\d[\d,]*(\.\d+)?", re.IGNORECASE)
+# A currency sign or code, a number, and an optional scale word. The \b after the
+# scale word keeps "PKR 500 more" from being read as "PKR 500 m".
+_MONEY_RE = re.compile(
+    r"(?:[$£€₹]|\b(?:usd|gbp|eur|pkr|rs\.?)\s?)\s?\d[\d,]*(?:\.\d+)?"
+    r"(?:\s?(?:thousand|million|billion|trillion|lakhs?|lacs?|crores?|bn|k|m)\b)?",
+    re.IGNORECASE,
+)
 _PERCENT_RE = re.compile(r"\d+(\.\d+)?\s?%")
 _OBLIGATION_RE = re.compile(r"\b(must|shall|required|requirement|deadline|due|no later than|obligat\w*)\b", re.IGNORECASE)
 
@@ -163,9 +169,7 @@ def document_facts(text: str) -> dict:
         "keywords": keywords,
         "facts": {
             "dates": _unique([m.group(0) for m in _DATE_RE.finditer(clean)]),
-            "amounts": _unique([m.group(0) for m in re.finditer(
-                r"(?:[$£€₹]|\b(?:usd|gbp|eur|pkr|rs\.?)\s?)\s?\d[\d,]*(?:\.\d+)?"
-                r"(?:\s?(?:million|billion|thousand|k|m|bn))?", clean, re.IGNORECASE)]),
+            "amounts": _unique([m.group(0) for m in _MONEY_RE.finditer(clean)]),
             "percentages": _unique([m.group(0) for m in _PERCENT_RE.finditer(clean)]),
             "obligations": obligations[:4],
         },
