@@ -1,7 +1,9 @@
 """Tests for the free local analysis engine (no network, no API key)."""
 import json
 
-from app.services.ai_analyzer import local_analysis, stream_analysis
+import pytest
+
+from app.services.ai_analyzer import document_facts, local_analysis, stream_analysis
 
 REPORT = (
     "Quarterly Report. Revenue increased by 18% to $2.4 million, driven by strong growth "
@@ -41,6 +43,20 @@ def test_local_analysis_handles_empty_text():
     r = local_analysis("")
     assert r["sentiment"] == "neutral"
     assert "text" in r["analysis"].lower()
+
+
+@pytest.mark.parametrize("amount", [
+    "PKR 42 million", "PKR 3.4 million", "Rs. 3,400,000",
+    "$5 thousand", "USD 7 THOUSANDS", "£2 Millions", "€1 billion", "$3 billions",
+    "₹1 lakh", "Rs. 2 Lakhs", "PKR 1 crore", "₹4 CRORES", "$5k", "£1.2m", "USD 8 BN",
+])
+def test_money_amount_keeps_scale_and_original_case(amount):
+    assert document_facts(f"Revenue reached {amount}.")["facts"]["amounts"] == [amount]
+
+
+def test_money_scale_does_not_consume_the_start_of_another_word():
+    text = "PKR 500 more, $42 millionaires and £3 kilograms."
+    assert document_facts(text)["facts"]["amounts"] == ["PKR 500", "$42", "£3"]
 
 
 async def test_stream_protocol_without_api_key():
