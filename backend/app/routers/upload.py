@@ -12,6 +12,7 @@ from app.routers.auth import get_current_active_user
 from app.schemas.document import DocumentUploadResponse
 from app.services.extractor import ALLOWED_TYPES, extract_text, get_file_extension
 from app.services.limiter import limiter
+from app.services.sample import SAMPLE_FILENAME, SAMPLE_TEXT
 
 router = APIRouter(prefix="/upload", tags=["Upload"])
 logger = logging.getLogger(__name__)
@@ -69,4 +70,30 @@ async def upload_document(
         filename=doc.filename,
         extracted_text=extracted_text,
         message="Document uploaded and text extracted successfully.",
+    )
+
+
+@router.post("/sample", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+async def upload_sample(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_active_user),
+):
+    """Create a document from the built-in sample report, for trying the app without a file."""
+    doc = Document(
+        filename=SAMPLE_FILENAME,
+        file_type="text/plain",
+        file_size=len(SAMPLE_TEXT.encode()),
+        extracted_text=SAMPLE_TEXT,
+        user_id=current_user.id if current_user else None,
+    )
+    db.add(doc)
+    await db.commit()
+    await db.refresh(doc)
+    return DocumentUploadResponse(
+        document_id=doc.id,
+        filename=doc.filename,
+        extracted_text=SAMPLE_TEXT,
+        message="Sample document created.",
     )

@@ -1,196 +1,102 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, FileText, Brain, Shield, Zap, Clock, Lock, CheckCircle, Sparkles } from "lucide-react";
-import { C, cardGlass } from "../theme";
+import { Loader2 } from "lucide-react";
+import { useSample } from "../hooks/useSample";
 
-const features = [
-  { icon:Zap,      color:C.teal,    bg:C.tealDim,                          title:"Instant Results",    desc:"AI insights in seconds. Upload and get structured analysis immediately." },
-  { icon:Brain,    color:"#818cf8", bg:"rgba(129,140,248,.1)",              title:"Smart Analysis",     desc:"Summaries, sentiment, key points and recommendations. Runs free, with optional LLM support." },
-  { icon:Shield,   color:"#06b6d4", bg:"rgba(6,182,212,.08)",               title:"Sentiment Detection",desc:"Understand the emotional tone and bias of any document instantly." },
-  { icon:FileText, color:"#22c55e", bg:"rgba(34,197,94,.08)",               title:"PDF & Image OCR",    desc:"pdfplumber for selectable PDFs, Tesseract OCR for scanned images." },
-  { icon:Clock,    color:"#f59e0b", bg:"rgba(245,158,11,.08)",              title:"Full History",       desc:"Every analysis saved. Search, revisit, and delete from your dashboard." },
-  { icon:Lock,     color:"#f87171", bg:"rgba(248,113,113,.08)",             title:"Guest Mode",         desc:"No account needed. Analyse immediately, create one to save your work." },
+// The hero shows what Documind does to a real paragraph of the sample report:
+// the sentences it picks get highlighted in reading order, and the facts it
+// finds appear in the margin.
+function MarkedUpPage() {
+  return (
+    <figure className="demo sheet relative grid gap-6 p-6 sm:grid-cols-[1fr_150px] sm:p-8" aria-label="Example: a report paragraph marked up by Documind">
+      <div className="font-serif text-[17px] leading-[1.75]">
+        <p className="mb-3 text-sm font-sans font-semibold text-graphite">Q3 2026 Operations Report, Lahore Branch</p>
+        <p>
+          <span className="hl" style={{ animationDelay: "0.5s" }}>Revenue grew 18% this quarter to PKR 42 million</span>, driven by strong demand for
+          the new delivery service. Average delivery time fell from 54 to 41 minutes.{" "}
+          <span className="hl" style={{ animationDelay: "1.3s" }}>The finance team must complete the payroll upgrade by 15 January 2027.</span>{" "}
+          Late deliveries rose to 6.5% during the monsoon weeks.{" "}
+          <span className="hl" style={{ animationDelay: "2.1s" }}>Branch leads are required to submit Q4 targets by 31 December.</span>
+        </p>
+      </div>
+      <figcaption className="flex flex-col gap-4 sm:pt-8">
+        <p className="note" style={{ animationDelay: "0.9s" }}><span className="note-label">Amount</span>PKR 42 million</p>
+        <p className="note" style={{ animationDelay: "1.7s" }}><span className="note-label">Deadline</span>15 Jan 2027</p>
+        <p className="note" style={{ animationDelay: "2.5s" }}><span className="note-label">Obligation</span>Q4 targets due</p>
+      </figcaption>
+    </figure>
+  );
+}
+
+const OUTPUT = [
+  ["A short summary", "The opening and the highest-scoring sentences, in the order they appear, with the word count and reading time."],
+  ["The sentences that matter", "Up to five sentences quoted word for word, so you can find them in the original."],
+  ["Every date, amount and deadline", "Dates, money, percentages and sentences with \"must\", \"required\" or \"due\", listed in the margin."],
+  ["What to do next", "Plain suggestions based on what the document contains, such as adding its deadlines to your calendar."],
 ];
 
-const steps = [
-  {n:"01",t:"Upload",   d:"Drag & drop a PDF or image. Files validated and processed securely."},
-  {n:"02",t:"Extract",  d:"pdfplumber or Tesseract OCR pulls the raw text from your document."},
-  {n:"03",t:"Analyse",  d:"The analysis engine reads the text and streams structured results in real time via SSE."},
-  {n:"04",t:"Insights", d:"Review the narrative summary, sentiment score, key points, and recommendations."},
+const STEPS = [
+  ["Upload", "Drop in a PDF or a photo of a page. Text is pulled out with pdfplumber, or Tesseract OCR for images."],
+  ["Score", "Each sentence is scored by how many of the document's most frequent terms it uses."],
+  ["Mark up", "Regular expressions find dates, amounts and obligations, and a word list rates the overall tone."],
+  ["Read", "The result streams back over Server-Sent Events and can be printed or saved as a PDF."],
 ];
 
 export default function LandingPage() {
+  const { openSample, loading, error } = useSample();
+
   return (
-    <main id="main-content" style={{overflowX:"hidden"}}>
-
-      {/* Hero */}
-      <section aria-labelledby="hero-h" style={{
-        minHeight:"92vh",display:"flex",alignItems:"center",
-        justifyContent:"center",padding:"80px 24px",
-        textAlign:"center",position:"relative",
-      }}>
-        <div className="mesh-bg" aria-hidden="true"/>
-
-        <div style={{maxWidth:700,position:"relative",animation:"fade-up .6s ease both"}}>
-          {/* Pill */}
-          <div style={{display:"inline-flex",alignItems:"center",gap:8,
-            padding:"5px 16px",borderRadius:99,marginBottom:28,
-            background:C.tealDim,border:`1px solid ${C.tealBorder}`}}>
-            <Sparkles size={13} color={C.teal} aria-hidden="true"/>
-            <span style={{fontSize:13,color:C.teal,fontWeight:700}}>Powered by FastAPI · React · Python NLP</span>
-          </div>
-
-          <h1 id="hero-h" style={{
-            fontSize:"clamp(40px,7.5vw,78px)",fontWeight:900,
-            letterSpacing:"-2.5px",lineHeight:1.02,color:C.text1,marginBottom:22,
-          }}>
-            Understand any{" "}
-            <span style={{
-              background:C.gradText,
-              WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",backgroundClip:"text",
-            }}>document</span>
-            <br/>in seconds
-          </h1>
-
-          <p style={{fontSize:18,color:C.text2,lineHeight:1.75,maxWidth:500,margin:"0 auto 40px"}}>
-            Upload any PDF or image. DocuMind extracts the text, analyses the content,
-            and delivers structured insights in real time.
+    <main id="main-content">
+      <section className="wrap grid items-center gap-12 py-14 lg:grid-cols-[1fr_1.1fr] lg:py-24">
+        <div>
+          <h1 className="text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.08]">Read any report in a minute.</h1>
+          <p className="mt-5 max-w-[46ch] text-lg text-graphite">
+            Documind summarises a PDF, marks the sentences that matter and lists every date, amount and deadline in it.
+            It runs on its own text engine, so analysing a document never costs anything.
           </p>
-
-          <div style={{display:"flex",flexWrap:"wrap",gap:12,justifyContent:"center",marginBottom:40}}>
-            <Link to="/upload" style={{
-              display:"inline-flex",alignItems:"center",gap:8,
-              padding:"13px 28px",borderRadius:10,background:C.grad,
-              color:"#fff",fontWeight:700,fontSize:15,textDecoration:"none",
-              boxShadow:C.gradGlow,
-            }}>
-              Try for free <ArrowRight size={16} aria-hidden="true"/>
-            </Link>
-            <Link to="/register" style={{
-              display:"inline-flex",alignItems:"center",gap:8,
-              padding:"13px 28px",borderRadius:10,
-              background:C.surface,border:`1px solid ${C.borderBright}`,
-              color:C.text1,fontWeight:600,fontSize:15,textDecoration:"none",
-            }}>
-              Create account
-            </Link>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/upload" className="btn">Analyse a document</Link>
+            <button type="button" className="btn-quiet" onClick={openSample} disabled={loading}>
+              {loading && <Loader2 size={16} className="spin" aria-hidden="true" />}
+              Try the sample report
+            </button>
           </div>
-
-          <ul style={{display:"flex",flexWrap:"wrap",justifyContent:"center",
-            gap:8,listStyle:"none",padding:0,margin:0}}>
-            {["No credit card required","Works without an account","Results in under 10 seconds"].map(t=>(
-              <li key={t} style={{display:"inline-flex",alignItems:"center",gap:5,
-                padding:"4px 12px",borderRadius:99,fontSize:12,color:C.text3,
-                background:C.surface,border:`1px solid ${C.border}`}}>
-                <CheckCircle size={10} color={C.success} aria-hidden="true"/>{t}
-              </li>
-            ))}
-          </ul>
+          {error && <p role="alert" className="mt-4 text-sm text-pen">{error}</p>}
+          <p className="mt-6 text-sm text-graphite">No account needed. Create one to keep your documents.</p>
         </div>
+        <MarkedUpPage />
       </section>
 
-      {/* Stats bar */}
-      <section aria-label="Key statistics" style={{
-        borderTop:`1px solid ${C.border}`,borderBottom:`1px solid ${C.border}`,
-        background:"rgba(20,184,166,.03)"}}>
-        <ul style={{maxWidth:860,margin:"0 auto",padding:"28px 24px",
-          display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",
-          listStyle:"none"}}>
-          {[{v:"$0",l:"API cost"},{v:"< 10s",l:"Avg analysis"},{v:"5 MB",l:"Max file size"},{v:"Free",l:"No credit card"}].map(({v,l},i,a)=>(
-            <li key={l} style={{textAlign:"center",padding:"8px 16px",
-              borderRight:i<a.length-1?`1px solid ${C.border}`:"none"}}>
-              <p style={{fontSize:24,fontWeight:800,color:C.teal,letterSpacing:"-.5px",margin:0}}>{v}</p>
-              <p style={{fontSize:12,color:C.text3,margin:0}}>{l}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Features */}
-      <section aria-labelledby="feat-h" style={{maxWidth:1200,margin:"0 auto",padding:"80px 24px"}}>
-        <header style={{textAlign:"center",marginBottom:56}}>
-          <h2 id="feat-h" style={{fontSize:"clamp(28px,4vw,40px)",fontWeight:800,
-            color:C.text1,letterSpacing:"-.6px",marginBottom:10}}>
-            Everything you need
-          </h2>
-          <p style={{color:C.text2,fontSize:16}}>
-            Built for developers, researchers, and knowledge workers
-          </p>
-        </header>
-        <ul style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(310px,1fr))",
-          gap:1,listStyle:"none",padding:0,margin:0,
-          border:`1px solid ${C.border}`,borderRadius:16,overflow:"hidden"}}>
-          {features.map(({icon:Icon,color,bg,title,desc})=>(
-            <li key={title} style={{
-              padding:28,
-              background:C.surface,
-              borderRight:`1px solid ${C.border}`,
-              borderBottom:`1px solid ${C.border}`,
-              transition:"background .2s",
-            }}>
-              <div aria-hidden="true" style={{width:44,height:44,borderRadius:10,background:bg,
-                display:"flex",alignItems:"center",justifyContent:"center",marginBottom:16}}>
-                <Icon size={20} color={color}/>
+      <section className="border-t border-rule bg-sheet" aria-labelledby="output-heading">
+        <div className="wrap grid gap-10 py-16 lg:grid-cols-[1fr_2fr]">
+          <h2 id="output-heading" className="text-3xl">What you get back</h2>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {OUTPUT.map(([title, text]) => (
+              <div key={title}>
+                <dt className="font-semibold">{title}</dt>
+                <dd className="mt-1 text-graphite">{text}</dd>
               </div>
-              <h3 style={{fontWeight:700,fontSize:16,color:C.text1,marginBottom:8}}>{title}</h3>
-              <p style={{color:C.text2,fontSize:14,lineHeight:1.7}}>{desc}</p>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="wrap py-16" aria-labelledby="how-heading">
+        <h2 id="how-heading" className="text-3xl">How it works</h2>
+        <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className="border-t-2 border-ink pt-4">
+              <p className="font-serif text-lg">
+                <span className="mr-2 text-graphite">{i + 1}.</span>{title}
+              </p>
+              <p className="mt-2 text-[15px] text-graphite">{text}</p>
             </li>
           ))}
-        </ul>
-      </section>
-
-      {/* How it works */}
-      <section aria-labelledby="how-h" style={{
-        background:"rgba(20,184,166,.02)",
-        borderTop:`1px solid ${C.border}`,borderBottom:`1px solid ${C.border}`}}>
-        <div style={{maxWidth:960,margin:"0 auto",padding:"80px 24px"}}>
-          <header style={{textAlign:"center",marginBottom:52}}>
-            <h2 id="how-h" style={{fontSize:"clamp(26px,4vw,36px)",fontWeight:800,
-              color:C.text1,letterSpacing:"-.5px",marginBottom:10}}>How it works</h2>
-            <p style={{color:C.text2,fontSize:15}}>From upload to insight in four steps</p>
-          </header>
-          <ol style={{listStyle:"none",padding:0,margin:0,
-            display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:0,
-            border:`1px solid ${C.border}`,borderRadius:16,overflow:"hidden"}}>
-            {steps.map(({n,t,d},i,a)=>(
-              <li key={n} style={{padding:"28px 22px",
-                background:C.surface,
-                borderRight:i<a.length-1?`1px solid ${C.border}`:"none"}}>
-                <p aria-hidden="true" style={{fontFamily:"'JetBrains Mono',monospace",
-                  fontSize:11,fontWeight:500,color:C.teal,marginBottom:16,letterSpacing:".05em"}}>{n}</p>
-                <h3 style={{fontWeight:700,fontSize:16,color:C.text1,marginBottom:8}}>{t}</h3>
-                <p style={{color:C.text2,fontSize:13,lineHeight:1.65}}>{d}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section aria-labelledby="cta-h" style={{maxWidth:680,margin:"0 auto",padding:"88px 24px",textAlign:"center"}}>
-        <h2 id="cta-h" style={{fontSize:"clamp(26px,4vw,40px)",fontWeight:800,
-          color:C.text1,letterSpacing:"-.6px",marginBottom:14}}>
-          Ready to analyse your first document?
-        </h2>
-        <p style={{color:C.text2,fontSize:16,maxWidth:400,margin:"0 auto 36px"}}>
-          No account required. Drop a file and get results in seconds.
+        </ol>
+        <p className="mt-10 max-w-measure text-[15px] text-graphite">
+          An optional large language model (Groq's free tier, capped per day) can write the summary instead.
+          If it is unavailable, Documind falls back to the local engine, so there is always a result and never a bill.
         </p>
-        <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:12}}>
-          <Link to="/upload" style={{
-            display:"inline-flex",alignItems:"center",gap:8,
-            padding:"13px 30px",borderRadius:10,background:C.grad,
-            color:"#fff",fontWeight:700,fontSize:15,textDecoration:"none",
-            boxShadow:C.gradGlow,
-          }}>
-            Analyse a document <ArrowRight size={16} aria-hidden="true"/>
-          </Link>
-          <Link to="/register" style={{
-            display:"inline-flex",alignItems:"center",gap:8,
-            padding:"13px 28px",borderRadius:10,
-            background:C.surface,border:`1px solid ${C.borderBright}`,
-            color:C.text1,fontWeight:600,fontSize:15,textDecoration:"none",
-          }}>Create account</Link>
-        </div>
       </section>
     </main>
   );

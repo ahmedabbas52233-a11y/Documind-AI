@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     def database_url(self) -> str:          # used by database.py + alembic/env.py
         return self.DATABASE_URL
 
+    def model_post_init(self, __context) -> None:
+        # Vercel's Neon integration sets POSTGRES_URL (and DATABASE_URL when no
+        # prefix is chosen). Use POSTGRES_URL when DATABASE_URL was not given.
+        if "DATABASE_URL" not in os.environ and os.environ.get("POSTGRES_URL"):
+            self.DATABASE_URL = os.environ["POSTGRES_URL"]
+
     @property
     def cors_origins_list(self) -> list[str]:   # used by main.py CORS middleware
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

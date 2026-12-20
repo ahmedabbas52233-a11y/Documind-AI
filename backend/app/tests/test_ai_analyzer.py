@@ -87,3 +87,22 @@ async def test_init_db_falls_back_when_database_unreachable(monkeypatch, tmp_pat
     await database.init_db()
     assert database.using_fallback is True
     assert str(database.engine.url).startswith("sqlite")
+
+
+def test_local_analysis_reports_facts():
+    from app.services.ai_analyzer import local_analysis
+
+    text = (
+        "Revenue grew 18% this quarter to PKR 42 million across the region. "
+        "The finance team must finish the upgrade by 15 January 2027 at the latest. "
+        "Customer satisfaction improved to 92% and the support team resolved most tickets. "
+        "The budget of $12,000 was approved for the new delivery vans this year."
+    )
+    result = local_analysis(text)
+    facts = result["facts"]
+    assert "18%" in facts["percentages"] and "92%" in facts["percentages"]
+    assert any("42 million" in a for a in facts["amounts"])
+    assert any("15 January 2027" in d for d in facts["dates"])
+    assert facts["obligations"], "the 'must' sentence should be listed"
+    assert result["stats"]["words"] > 40
+    assert result["keywords"]

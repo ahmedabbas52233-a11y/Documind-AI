@@ -1,8 +1,8 @@
 <div align="center">
 
-# DocuMind AI
+# Documind
 
-**Intelligent document analysis that costs nothing to run**
+**Read any report in a minute, at no cost per document**
 
 [![CI](https://github.com/ahmedabbas52233-a11y/Documind-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedabbas52233-a11y/Documind-AI/actions)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ahmedabbas52233-a11y/Documind-AI)
@@ -10,17 +10,17 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab)](https://python.org)
 [![React](https://img.shields.io/badge/React-18-61dafb)](https://react.dev)
 
-Upload any PDF or image: get a structured AI summary, sentiment score, key insights, and actionable recommendations in seconds.
+Upload a PDF or a photo of a page. Documind summarises it, highlights the sentences that matter and lists every date, amount, percentage and deadline it finds.
 
-**[Live Demo](#)** · [Report Bug](../../issues) · [Request Feature](../../issues)
+**[Live demo](https://documind-ai-ruby.vercel.app)** · [Report Bug](../../issues) · [Request Feature](../../issues)
 
 </div>
 
 ---
 
-## Screenshots
+## Try it
 
-![Upload page](docs/screenshots/Upload-Page.png)
+Open the [live demo](https://documind-ai-ruby.vercel.app) and press **Try the sample report**. It analyses a short operations report, so you can see the highlighted summary and the margin of dates, amounts and deadlines without uploading anything.
 
 ---
 
@@ -31,6 +31,9 @@ Upload any PDF or image: get a structured AI summary, sentiment score, key insig
 | 📄 **PDF Extraction** | Selectable text via `pdfplumber` |
 | 🖼️ **Image OCR** | Tesseract with Windows auto-detect + graceful fallback |
 | 🤖 **Zero-cost Analysis** | Summary, sentiment, key points and recommendations from a built-in Python NLP engine; optional free-tier LLM (Groq) |
+| 🗓️ **Facts in the margin** | Dates, amounts, percentages and obligations ("must", "required", "due") pulled out with regular expressions |
+| 📄 **Sample report** | One click loads a built-in document, so visitors can try it without a file |
+| 🖨️ **Print or save as PDF** | A print stylesheet turns any analysis into a clean report |
 | 🌊 **SSE Streaming** | Real-time delivery over Server-Sent Events |
 | 🔐 **JWT Auth** | Access + refresh token rotation, bcrypt hashing |
 | 📜 **History** | Full paginated document history per user |
@@ -56,12 +59,13 @@ documind/
 │   │   ├── schemas/         # Pydantic request/response schemas
 │   │   ├── routers/         # auth · upload · analyze · history
 │   │   └── services/        # extractor · security · limiter
-│   ├── app/tests/           # pytest suite (13 tests)
+│   ├── app/tests/           # pytest suite (22 tests)
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── theme.js         # Central design tokens
-│   │   ├── components/      # Navbar · Footer · FileDropZone · ErrorBoundary
+│   │   ├── index.css        # Paper, ink and highlighter styles (Tailwind)
+│   │   ├── api/             # Axios client, sample report and SSE streaming
+│   │   ├── components/      # Navbar · Footer · Logo · FileDropZone · ErrorBoundary
 │   │   └── pages/           # Landing · Auth · Upload · Analysis · History · 404
 │   └── package.json
 ├── .github/workflows/ci.yml # CI: build + test on every push
@@ -172,7 +176,7 @@ event: done    → always the final event
 
 ## How analysis stays free
 
-DocuMind never calls a paid AI API, so running the live demo can't create a bill.
+Documind never calls a paid AI API, so running the live demo can't create a bill.
 
 - **Built-in engine (default):** pure Python, no network. It scores sentences by keyword frequency for an extractive summary and key points, uses a word lexicon with negation handling for sentiment, and generates recommendations from signals it finds (dates, amounts, obligations such as "must" or "due").
 - **Optional LLM:** set `GROQ_API_KEY` to a free [Groq](https://console.groq.com) key to use `llama-3.1-8b-instant`. The free tier rejects requests over its limits instead of charging. Each server instance also stops after `AI_DAILY_LIMIT` LLM calls a day, and any error, timeout or limit falls back to the built-in engine.
@@ -217,4 +221,4 @@ Not sure where to start? Open an issue describing what you would like to work on
 
 ## License
 
-MIT © 2025 DocuMind AI
+MIT © 2025 Ahmad Abbas Hussain

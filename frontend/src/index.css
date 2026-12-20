@@ -1,7 +1,89 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@layer base{
-  body{@apply bg-[#080808] text-zinc-100 antialiased;font-family:'Plus Jakarta Sans',sans-serif}
-  input,button,select,textarea{font-family:inherit}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 { @apply font-serif font-medium; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid #2449C8; outline-offset: 3px; border-radius: 2px; }
+  ::selection { background: #FFE45C; color: #18212B; }
+}
+
+@layer components {
+  .skip-link {
+    @apply fixed left-4 -top-20 z-50 bg-ink px-4 py-2 text-sm font-semibold text-paper;
+  }
+  .skip-link:focus { top: 0.75rem; }
+
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+
+  /* Buttons: one solid action per screen, everything else is quiet. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-pencil px-5 py-2.5
+           text-[15px] font-semibold text-white transition-colors hover:bg-[#1B3799]
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-ink/25 px-5 py-2.5
+           text-[15px] font-semibold text-ink transition-colors hover:border-ink hover:bg-sheet
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .link { @apply font-semibold text-pencil underline decoration-pencil/30 underline-offset-4 hover:decoration-pencil; }
+
+  /* The document sheet. */
+  .sheet {
+    @apply rounded-sm border border-rule bg-sheet;
+    box-shadow: 0 1px 0 #D5D9D4, 0 12px 32px -24px rgba(24, 33, 43, 0.35);
+  }
+
+  /* Highlighter: a marker stroke drawn behind the text. */
+  .hl {
+    background-image: linear-gradient(transparent 12%, #FFE45C 12%, #FFE45C 88%, transparent 88%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 0 0.12em;
+  }
+
+  /* Margin notes: small, set in the pencil colour, tied to a rule on the left. */
+  .note { @apply border-l-2 border-pencil pl-3 text-sm leading-snug text-pencil; }
+  .note-label { @apply mb-0.5 block text-[13px] font-semibold text-graphite; }
+
+  .field {
+    @apply w-full rounded-md border border-rule bg-sheet px-3.5 py-2.5 text-[15px] text-ink
+           placeholder:text-graphite/70 focus:border-pencil focus:outline-none focus:ring-2 focus:ring-pencil/20;
+  }
+}
+
+/* Hero: the one orchestrated moment. Sentences get highlighted in reading order. */
+@keyframes mark-in { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes note-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.demo .hl { animation: mark-in 0.7s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.demo .note { animation: note-in 0.4s ease-out both; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.8s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing an analysis gives a clean report (Save as PDF from the print dialog). */
+@media print {
+  @page { margin: 18mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .sheet { box-shadow: none; border: 0; }
+  a { color: inherit; text-decoration: none; }
 }
