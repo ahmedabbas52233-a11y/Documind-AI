@@ -1,202 +1,194 @@
-import React,{useState,useEffect,useRef} from "react";
-import {useLocation,useNavigate,Link} from "react-router-dom";
-import {ArrowLeft,Download,FileText,Loader2,CheckCircle,AlertCircle,RefreshCw,TrendingUp,TrendingDown,Minus,Lightbulb,Star} from "lucide-react";
-import {C,cardGlass} from "../theme";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { streamAnalysis } from "../api/documents";
 
-const API=import.meta.env.VITE_API_URL||"/api/v1";
-const SENT={
-  positive:{icon:TrendingUp,  color:"#22c55e",bg:"rgba(34,197,94,.08)", border:"rgba(34,197,94,.2)", label:"Positive"},
-  negative:{icon:TrendingDown,color:C.error,  bg:C.errorDim,            border:C.errorBorder,        label:"Negative"},
-  neutral: {icon:Minus,       color:C.text3,  bg:C.surface,             border:C.border,             label:"Neutral"},
+const TONE = {
+  positive: { label: "Positive", className: "text-leaf" },
+  negative: { label: "Negative", className: "text-pen" },
+  neutral: { label: "Neutral", className: "text-ink" },
 };
 
-export default function AnalysisPage(){
-  const {state}=useLocation(); const navigate=useNavigate();
-  const {documentId,filename}=state||{};
-  const [phase,setPhase]=useState("loading");
-  const [parsed,setParsed]=useState(null);
-  const [errMsg,setErrMsg]=useState("");
-  const abort=useRef(null);
+// Wraps the parts of `text` that match one of `phrases` in a highlighter mark.
+function Highlighted({ text, phrases }) {
+  const found = phrases
+    .map((p) => p.replace(/…$/, "").trim())
+    .filter((p) => p.length > 20 && text.includes(p))
+    .map((p) => ({ start: text.indexOf(p), end: text.indexOf(p) + p.length }))
+    .sort((a, b) => a.start - b.start)
+    .filter((r, i, all) => i === 0 || r.start >= all[i - 1].end);
 
-  const run=()=>{
-    if(!documentId)return;
-    abort.current?.abort();
-    const ctrl=new AbortController(); abort.current=ctrl;
-    setPhase("loading");setParsed(null);setErrMsg("");
-    const token=localStorage.getItem("access_token");
-    fetch(`${API}/analyze/stream/${documentId}`,{
-      method:"POST",signal:ctrl.signal,
-      headers:{Accept:"text/event-stream",...(token?{Authorization:`Bearer ${token}`}:{})},
-    })
-      .then(async res=>{
-        if(!res.ok){const b=await res.json().catch(()=>({}));throw new Error(b?.detail||`Server error ${res.status}`);}
-        const reader=res.body.getReader(); const dec=new TextDecoder();
-        let buf="",lastEvent="";
-        while(true){
-          const{done,value}=await reader.read(); if(done)break;
-          buf+=dec.decode(value,{stream:true});
-          const lines=buf.split("\n"); buf=lines.pop()??"";
-          for(const line of lines){
-            if(line.startsWith("event: ")){lastEvent=line.slice(7).trim();
-              if(lastEvent==="done")setPhase(p=>p==="loading"?"done":p);continue;}
-            if(line.startsWith("data: ")){
-              const raw=line.slice(6).trim(); if(!raw)continue;
-              if(lastEvent==="result"){try{const obj=JSON.parse(raw);if(obj?.analysis!==undefined){setParsed(obj);setPhase("done");}}catch{}}
-              lastEvent="";
-            }
-          }
-        }
-        setPhase(p=>{if(p==="loading"){setErrMsg("Connection closed before analysis completed.");return "error";}return p;});
-      })
-      .catch(err=>{if(err.name!=="AbortError"){setErrMsg(err.message||"Analysis failed.");setPhase("error");}});
+  const parts = [];
+  let at = 0;
+  found.forEach((r, i) => {
+    parts.push(text.slice(at, r.start));
+    parts.push(<mark key={i} className="hl bg-transparent text-ink">{text.slice(r.start, r.end)}</mark>);
+    at = r.end;
+  });
+  parts.push(text.slice(at));
+  return parts;
+}
+
+function MarginList({ label, items }) {
+  if (!items?.length) return null;
+  return (
+    <div className="note">
+      <span className="note-label">{label}</span>
+      <ul className="space-y-1.5">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+function asText(result, filename) {
+  const facts = result.facts || {};
+  const section = (title, lines) => (lines?.length ? ["", title, ...lines.map((l) => `- ${l}`)] : []);
+  return [
+    `Documind analysis of ${filename || "a document"}`,
+    `Created ${new Date().toLocaleString()}`,
+    `Tone: ${result.sentiment}`,
+    "",
+    "Summary",
+    result.analysis || "",
+    ...section("Key sentences", result.key_points),
+    ...section("Dates", facts.dates),
+    ...section("Amounts", facts.amounts),
+    ...section("Percentages", facts.percentages),
+    ...section("Obligations and deadlines", facts.obligations),
+    ...section("What to do next", result.recommendations),
+  ].join("\n");
+}
+
+export default function AnalysisPage() {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const { documentId, filename } = state || {};
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const abortRef = useRef(null);
+
+  const run = useCallback(() => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setResult(null);
+    setError(null);
+    streamAnalysis(documentId, ctrl.signal)
+      .then(setResult)
+      .catch((err) => err.name !== "AbortError" && setError(err.message));
+  }, [documentId]);
+
+  useEffect(() => {
+    if (!documentId) {
+      navigate("/upload", { replace: true });
+      return undefined;
+    }
+    run();
+    return () => abortRef.current?.abort();
+  }, [documentId, navigate, run]);
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([asText(result, filename)], { type: "text/plain" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `documind-${documentId}.txt` });
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  useEffect(()=>{if(!documentId){navigate("/upload");return;}run();return()=>abort.current?.abort();},[]);// eslint-disable-line
+  if (!documentId) return null;
 
-  const dl=()=>{
-    if(!parsed)return;
-    const txt=["DocuMind AI — Analysis Report",`File: ${filename||"document"}`,
-      `Date: ${new Date().toLocaleString()}`,`Sentiment: ${parsed.sentiment}`,"",
-      "SUMMARY","─".repeat(44),parsed.analysis||"","","KEY POINTS","─".repeat(44),
-      ...(parsed.key_points||[]).map((p,i)=>`${i+1}. ${p}`),"","RECOMMENDATIONS","─".repeat(44),
-      ...(parsed.recommendations||[]).map((r,i)=>`${i+1}. ${r}`)].join("\n");
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));
-    a.download=`documind-report-${documentId}.txt`;a.click();URL.revokeObjectURL(a.href);
-  };
-
-  if(!documentId)return null;
-  const sent=parsed?(SENT[parsed.sentiment]??SENT.neutral):null;
-  const SI=sent?.icon;
+  const tone = result ? TONE[result.sentiment] || TONE.neutral : null;
+  const facts = result?.facts || {};
+  const stats = result?.stats;
+  const paragraphs = (result?.analysis || "").split(/\n+/).filter(Boolean);
 
   return (
-    <main id="main-content" style={{maxWidth:1060,margin:"0 auto",padding:"36px 20px 72px"}}>
-      <Link to="/upload" style={{display:"inline-flex",alignItems:"center",gap:6,
-        color:C.text3,textDecoration:"none",fontSize:13,fontWeight:600,marginBottom:28}}>
-        <ArrowLeft size={14} aria-hidden="true"/> Back to upload
-      </Link>
-
-      <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-        flexWrap:"wrap",gap:12,marginBottom:32}}>
-        <div style={{display:"flex",alignItems:"center",gap:12}}>
-          <div style={{width:40,height:40,borderRadius:10,background:C.tealDim,
-            border:`1px solid ${C.tealBorder}`,display:"flex",alignItems:"center",justifyContent:"center"}}
-            aria-hidden="true"><FileText size={17} color={C.teal}/></div>
-          <div>
-            <h1 style={{fontSize:21,fontWeight:800,color:C.text1,margin:0}}>Analysis Results</h1>
-            {filename&&<p style={{fontSize:12,color:C.text3,margin:0}}>{filename}</p>}
+    <main id="main-content" className="wrap py-10 sm:py-14">
+      <div className="no-print mb-8 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/upload" className="text-[15px] font-medium text-graphite hover:text-ink">Analyse another document</Link>
+        {result && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-quiet py-2" onClick={download}>Download as text</button>
+            <button type="button" className="btn py-2" onClick={() => window.print()}>Print or save as PDF</button>
           </div>
-        </div>
-        {phase==="done"&&parsed&&(
-          <button type="button" onClick={dl} style={{
-            display:"flex",alignItems:"center",gap:6,padding:"8px 14px",
-            borderRadius:8,background:C.tealDim,border:`1px solid ${C.tealBorder}`,
-            color:C.teal,cursor:"pointer",fontWeight:700,fontSize:13,fontFamily:"inherit"}}>
-            <Download size={13} aria-hidden="true"/> Export Report
-          </button>
         )}
-      </header>
+      </div>
 
-      {phase==="loading"&&(
-        <div style={{...cardGlass,padding:"56px 24px",textAlign:"center"}}>
-          <div style={{width:56,height:56,borderRadius:"50%",background:C.tealDim,
-            border:`1px solid ${C.tealBorder}`,boxShadow:`0 0 20px ${C.tealDim}`,
-            display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px"}}
-            aria-hidden="true">
-            <Loader2 size={24} color={C.teal} style={{animation:"spin .8s linear infinite"}}/>
-          </div>
-          <p style={{fontSize:16,fontWeight:700,color:C.text1,marginBottom:8}}>Analysing your document</p>
-          <p style={{fontSize:13,color:C.text3,marginBottom:24}}>Reading and analysing your content…</p>
-          <div style={{maxWidth:280,margin:"0 auto",height:2,background:C.border,borderRadius:99,overflow:"hidden"}}>
-            <div style={{height:"100%",width:"55%",borderRadius:99,background:C.grad,
-              animation:"slide-prog 1.5s ease-in-out infinite"}}/>
-          </div>
+      <h1 className="text-[clamp(1.8rem,3.5vw,2.6rem)] leading-tight">{filename || "Your document"}</h1>
+
+      {!result && !error && (
+        <div className="mt-8 flex items-center gap-3 text-graphite" aria-live="polite">
+          <Loader2 size={18} className="spin" aria-hidden="true" />
+          Reading the document and marking it up. This takes a few seconds.
         </div>
       )}
 
-      {phase==="error"&&(
-        <div role="alert" style={{...cardGlass,padding:"40px 24px",textAlign:"center"}}>
-          <AlertCircle size={36} color={C.error} style={{marginBottom:12}} aria-hidden="true"/>
-          <p style={{fontSize:16,fontWeight:700,color:"#fca5a5",marginBottom:6}}>Analysis failed</p>
-          <p style={{fontSize:13,color:C.text3,marginBottom:22,maxWidth:360,margin:"0 auto 22px"}}>{errMsg}</p>
-          <button type="button" onClick={run} style={{
-            display:"inline-flex",alignItems:"center",gap:6,padding:"9px 20px",
-            borderRadius:8,background:C.surface,border:`1px solid ${C.border}`,
-            color:C.text2,cursor:"pointer",fontSize:13,fontFamily:"inherit"}}>
-            <RefreshCw size={13} aria-hidden="true"/> Retry analysis
-          </button>
+      {error && (
+        <div role="alert" className="mt-8 max-w-measure">
+          <p className="border-l-2 border-pen pl-3 text-pen">The analysis did not finish: {error}</p>
+          <button type="button" className="btn mt-5" onClick={run}>Run the analysis again</button>
         </div>
       )}
 
-      {phase==="done"&&parsed&&(
-        <div style={{display:"flex",flexDirection:"column",gap:14}}>
-          {/* Stats row */}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
-            {[
-              {Icon:SI,         color:sent.color, bg:sent.bg,  border:sent.border,                           label:"Sentiment",   val:sent.label,                                 valC:sent.color},
-              {Icon:Star,       color:C.teal,     bg:C.tealDim,border:C.tealBorder,                          label:"Key Points",  val:(parsed.key_points||[]).length,             valC:C.text1},
-              {Icon:Lightbulb,  color:C.warn,     bg:C.warnDim,border:"rgba(245,158,11,.2)",                 label:"Actions",     val:(parsed.recommendations||[]).length,         valC:C.text1},
-              {Icon:CheckCircle,color:C.success,  bg:C.successDim,border:"rgba(34,197,94,.2)",              label:"Status",      val:"Complete",                                 valC:C.success},
-            ].map(({Icon,color,bg,border,label,val,valC})=>(
-              <div key={label} style={{...cardGlass,padding:18,display:"flex",alignItems:"center",gap:12}}>
-                <div aria-hidden="true" style={{width:40,height:40,borderRadius:10,background:bg,
-                  border:`1px solid ${border}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                  {Icon&&<Icon size={18} color={color}/>}
-                </div>
-                <div>
-                  <p style={{fontSize:10,color:C.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:".07em",margin:0}}>{label}</p>
-                  <p style={{fontSize:17,fontWeight:800,color:valC,margin:0}}>{val}</p>
-                </div>
+      {result && (
+        <>
+          <p className="mt-3 text-graphite">
+            {stats ? `${stats.words.toLocaleString()} words, about ${stats.reading_minutes} min to read. ` : ""}
+            Tone: <span className={`font-semibold ${tone.className}`}>{tone.label}</span>
+            {result.engine === "groq" ? ". Summary written by a language model." : "."}
+          </p>
+
+          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
+            <article className="sheet px-6 py-8 sm:px-10 sm:py-10">
+              <h2 className="text-2xl">Summary</h2>
+              <p className="mt-1 text-[15px] text-graphite">The two most important sentences are highlighted.</p>
+              <div className="mt-4 max-w-measure space-y-4 font-serif text-[17px] leading-[1.75]">
+                {paragraphs.map((p, i) => (
+                  <p key={i}><Highlighted text={p} phrases={(result.key_points || []).slice(0, 2)} /></p>
+                ))}
               </div>
-            ))}
+
+              {result.key_points?.length > 0 && (
+                <section className="mt-10" aria-labelledby="key-heading">
+                  <h2 id="key-heading" className="text-2xl">The sentences that matter</h2>
+                  <p className="mt-1 text-[15px] text-graphite">Quoted from the document, most important first.</p>
+                  <ol className="mt-5 max-w-measure space-y-4">
+                    {result.key_points.map((point, i) => (
+                      <li key={point} className="grid grid-cols-[1.5rem_1fr] font-serif text-[17px] leading-relaxed">
+                        <span className="font-sans text-sm leading-7 text-graphite">{i + 1}</span>
+                        <blockquote>{point}</blockquote>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              {result.recommendations?.length > 0 && (
+                <section className="mt-10 border-t border-rule pt-8" aria-labelledby="next-heading">
+                  <h2 id="next-heading" className="text-2xl">What to do next</h2>
+                  <ul className="mt-4 max-w-measure list-disc space-y-2 pl-5 marker:text-graphite">
+                    {result.recommendations.map((r) => <li key={r}>{r}</li>)}
+                  </ul>
+                </section>
+              )}
+            </article>
+
+            <aside aria-label="Facts found in the document" className="flex flex-col gap-6 lg:pt-10">
+              <MarginList label="Dates" items={facts.dates} />
+              <MarginList label="Amounts" items={facts.amounts} />
+              <MarginList label="Percentages" items={facts.percentages} />
+              <MarginList label="Obligations and deadlines" items={facts.obligations} />
+              <MarginList label="Most frequent terms" items={result.keywords?.slice(0, 6)} />
+              {!facts.dates?.length && !facts.amounts?.length && !facts.obligations?.length && (
+                <p className="note">
+                  <span className="note-label">Facts</span>
+                  No dates, amounts or deadlines were found in this document.
+                </p>
+              )}
+            </aside>
           </div>
-
-          {/* Summary */}
-          <section aria-labelledby="sum-h" style={{...cardGlass,padding:26}}>
-            <h2 id="sum-h" style={{fontSize:11,fontWeight:700,color:C.teal,
-              textTransform:"uppercase",letterSpacing:".08em",margin:"0 0 14px"}}>Summary</h2>
-            {(parsed.analysis||"").split("\n").filter(Boolean).map((p,i,a)=>(
-              <p key={i} style={{color:"#d4d4d8",fontSize:15,lineHeight:1.8,
-                margin:i<a.length-1?"0 0 12px":0}}>{p}</p>
-            ))}
-          </section>
-
-          {/* Key points + Recs */}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(270px,1fr))",gap:14}}>
-            <section aria-labelledby="kp-h" style={{...cardGlass,padding:22}}>
-              <h2 id="kp-h" style={{fontSize:11,fontWeight:700,color:C.teal,
-                textTransform:"uppercase",letterSpacing:".08em",margin:"0 0 14px"}}>Key Points</h2>
-              {(parsed.key_points||[]).length>0?(
-                <ul style={{listStyle:"none",padding:0,margin:0,display:"flex",flexDirection:"column",gap:9}}>
-                  {(parsed.key_points||[]).map((pt,i)=>(
-                    <li key={i} style={{display:"flex",gap:10,alignItems:"flex-start"}}>
-                      <span aria-hidden="true" style={{width:20,height:20,borderRadius:6,background:C.tealDim,
-                        border:`1px solid ${C.tealBorder}`,display:"flex",alignItems:"center",justifyContent:"center",
-                        fontSize:10,fontWeight:700,color:C.teal,flexShrink:0,marginTop:2}}>{i+1}</span>
-                      <span style={{fontSize:14,color:"#d4d4d8",lineHeight:1.6}}>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              ):<p style={{color:C.text3,fontSize:13}}>No key points extracted.</p>}
-            </section>
-
-            <section aria-labelledby="rec-h" style={{...cardGlass,padding:22}}>
-              <h2 id="rec-h" style={{fontSize:11,fontWeight:700,color:C.warn,
-                textTransform:"uppercase",letterSpacing:".08em",margin:"0 0 14px"}}>Recommendations</h2>
-              {(parsed.recommendations||[]).length>0?(
-                <ul style={{listStyle:"none",padding:0,margin:0,display:"flex",flexDirection:"column",gap:9}}>
-                  {(parsed.recommendations||[]).map((r,i)=>(
-                    <li key={i} style={{display:"flex",gap:10,alignItems:"flex-start"}}>
-                      <Lightbulb size={13} color={C.warn} aria-hidden="true" style={{flexShrink:0,marginTop:3}}/>
-                      <span style={{fontSize:14,color:"#d4d4d8",lineHeight:1.6}}>{r}</span>
-                    </li>
-                  ))}
-                </ul>
-              ):<p style={{color:C.text3,fontSize:13}}>No recommendations generated.</p>}
-            </section>
-          </div>
-        </div>
+        </>
       )}
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}} @keyframes slide-prog{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
     </main>
   );
 }
